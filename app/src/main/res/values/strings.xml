@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">WarmFrame</string>
+    <string name="tile_label">WarmFrame</string>
+    <string name="a11y_label">WarmFrame (accessibility mode)</string>
+    <string name="a11y_description">Lets WarmFrame tint the whole screen, including the status bar, notification shade and lock screen, and block up to about 95% of blue light instead of 80%. WarmFrame does not read your screen or anything you type, and it has no internet access.</string>
+</resources>

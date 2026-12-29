@@ -1,0 +1,11 @@
+# Build output
+build/
+.gradle/
+*.apk
+local.properties
+.idea/
+*.iml
+
+# Signing key: never commit it. GitHub Actions restores it from the WARMFRAME_KEYSTORE secret.
+*.keystore
+*.jks

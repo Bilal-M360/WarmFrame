@@ -1,0 +1,8 @@
+<resources>
+    <color name="launcher_bg">#FF1B1530</color>
+    <color name="icon_black">#FF000000</color>
+    <color name="icon_red">#FFC62828</color>
+    <color name="icon_midnight">#FF0D1B3D</color>
+    <color name="icon_gold">#FFFFB347</color>
+    <color name="icon_white">#FFFFFFFF</color>
+</resources>
