@@ -1308,7 +1308,19 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                         {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
                         {"App icon", " \u2014 pick one in the Customise tab, then long-press WarmFrame in your app drawer and drag it to your home screen."},
                         {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
-                });
+                },
+                "Get the latest version on GitHub", this::openLatestRelease);
+    }
+
+    static final String RELEASES_URL = "https://github.com/Bilal-M360/WarmFrame/releases/latest";
+
+    /** Opens the GitHub release page in the browser (the app itself still has no internet access). */
+    private void openLatestRelease() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL)));
+        } catch (RuntimeException e) {
+            Toast.makeText(this, "No browser found. Visit " + RELEASES_URL, Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Small circled "i" that opens an explanation. */
@@ -1333,6 +1345,10 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
     /** Pop-up explanation; an optional note sits at the top in a distinct italic style. */
     private void showInfo(String title, String note, String[][] items) {
+        showInfo(title, note, items, null, null);
+    }
+
+    private void showInfo(String title, String note, String[][] items, String buttonLabel, Runnable buttonAction) {
         LinearLayout box = vbox();
         box.setPadding(dp(22), dp(8), dp(22), 0);
         if (note != null) {
@@ -1347,6 +1363,11 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         }
         TextView body = rich(items);
         box.addView(body);
+        if (buttonLabel != null) {
+            TextView btn = pill(buttonLabel, ACCENT, 15, true);
+            btn.setOnClickListener(v -> buttonAction.run());
+            box.addView(btn, margins(0, dp(16), 0, dp(4)));
+        }
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         new AlertDialog.Builder(this)
