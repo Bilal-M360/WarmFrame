@@ -51,8 +51,14 @@ public class FilterService extends Service implements SharedPreferences.OnShared
     };
     private final android.content.BroadcastReceiver screenReceiver = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            screenOn = Intent.ACTION_SCREEN_ON.equals(i.getAction());
-            updateMonitor();
+            String a = i.getAction();
+            screenOn = !Intent.ACTION_SCREEN_OFF.equals(a);
+            if (screenOn) {
+                // Waking the phone: re-post the notification in case the system cleared it overnight.
+                apply();
+            } else {
+                updateMonitor();
+            }
         }
     };
 
@@ -72,6 +78,10 @@ public class FilterService extends Service implements SharedPreferences.OnShared
     /** Can the filter be shown at all (normal overlay permission, or accessibility mode)? */
     static boolean canFilter(Context c) {
         return Settings.canDrawOverlays(c) || FilterAccessibilityService.isActive();
+    }
+
+    static boolean isRunning() {
+        return instance != null;
     }
 
     /** Re-applies the current state if the service is running (e.g. accessibility mode changed). */
@@ -115,6 +125,7 @@ public class FilterService extends Service implements SharedPreferences.OnShared
         Prefs.get(this).registerOnSharedPreferenceChangeListener(this);
         android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_USER_PRESENT);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenReceiver, f);
     }

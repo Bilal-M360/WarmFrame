@@ -32,6 +32,23 @@ public class FilterAccessibilityService extends AccessibilityService
     private WindowManager.LayoutParams params;
     private boolean fadingOut;
 
+    /**
+     * Self-healing: the phone may stop the main service (and its notification) overnight to save
+     * battery, while this accessibility service keeps the tint on screen. When the screen turns on,
+     * bring the main service and its notification back. (Services bound by the system, like this
+     * one, are allowed to start it from the background.)
+     */
+    private final android.content.BroadcastReceiver wakeReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, android.content.Intent i) {
+            reviveMainService();
+        }
+    };
+
+    private void reviveMainService() {
+        if (!FilterService.isRunning()) FilterService.ensure(this);
+        else FilterService.refresh();
+    }
+
     static boolean isActive() {
         return instance != null;
     }
@@ -43,6 +60,14 @@ public class FilterAccessibilityService extends AccessibilityService
         Prefs.get(this).registerOnSharedPreferenceChangeListener(this);
         apply();
         FilterService.refresh(); // the normal overlay steps aside
+        android.content.IntentFilter f = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON);
+        f.addAction(android.content.Intent.ACTION_USER_PRESENT);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(wakeReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(wakeReceiver, f);
+        } catch (RuntimeException ignored) {
+        }
+        reviveMainService();
     }
 
     @Override
@@ -151,6 +176,10 @@ public class FilterAccessibilityService extends AccessibilityService
 
     private void shutDown() {
         if (instance == this) instance = null;
+        try {
+            unregisterReceiver(wakeReceiver);
+        } catch (RuntimeException ignored) {
+        }
         Prefs.get(this).unregisterOnSharedPreferenceChangeListener(this);
         if (overlay != null) { // shutting down: remove immediately
             overlay.animate().cancel();
