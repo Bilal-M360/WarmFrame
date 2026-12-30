@@ -6,7 +6,7 @@ A free, private blue-light filter for **Android**. It warms and dims your screen
 
 ## Screenshots
 
-| Colour | Filter on | Settings | Customise |
+| Colour | Filter on | Settings | Customise (cog) |
 |---|---|---|---|
 | <img src="screenshots/colour.png" width="200"> | <img src="screenshots/filter-on.png" width="200"> | <img src="screenshots/settings.png" width="200"> | <img src="screenshots/customise.png" width="200"> |
 

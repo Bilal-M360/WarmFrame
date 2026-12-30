@@ -102,7 +102,9 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
     private LinearLayout setupCard, tabRow, colourPage, settingsPage, customisePage;
     private TextView step1Btn, step2Btn, step3Btn, finishBtn;
-    private static final int PAGES = 3; // Colour, Settings, Customise
+    private static final int PAGES = 2; // Colour, Settings (Customise opens from the cog)
+    /** Full-screen Customise page shown over the main screen when the cog is tapped. */
+    private LinearLayout customiseLayer;
     private final TextView[] tabs = new TextView[PAGES];
     // Swipeable pages: a horizontal strip of four scrolling pages that follows your finger.
     private ScrollView setupScroll;
@@ -137,22 +139,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
         outer.setBackgroundColor(BG);
-        // Keep everything clear of the status bar, camera cut-out, navigation bar and keyboard.
-        outer.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top, bottom;
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
-                top = bars.top;
-                bottom = Math.max(bars.bottom, ime.bottom);
-            } else {
-                top = insets.getSystemWindowInsetTop();
-                bottom = insets.getSystemWindowInsetBottom();
-            }
-            v.setPadding(0, top, 0, bottom);
-            return insets;
-        });
+        outer.setOnApplyWindowInsetsListener(this::padForBars); // clear of status/nav bars and keyboard
 
         // ----- Header: title, credit, power button, snooze, tabs -----
         LinearLayout header = vbox();
@@ -180,10 +167,17 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         }
         title.setIncludeFontPadding(false);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView cog = new ImageView(this);
+        cog.setImageResource(R.drawable.ic_settings);
+        cog.setColorFilter(MUTED);
+        cog.setContentDescription("Customise");
+        cog.setPadding(dp(3), dp(3), dp(3), dp(3));
+        cog.setOnClickListener(v -> showCustomise(true));
+        titleRow.addView(cog, new LinearLayout.LayoutParams(dp(30), dp(30)));
         TextView about = infoIcon(this::showAbout); // replaces the old Info tab
         about.setTextSize(13);
         LinearLayout.LayoutParams alpAbout = new LinearLayout.LayoutParams(dp(24), dp(24));
-        alpAbout.setMargins(dp(10), 0, 0, 0); // "Made by Bilal" and the version live in here
+        alpAbout.setMargins(dp(12), 0, 0, 0); // "Made by Bilal" and the version live in here
         titleRow.addView(about, alpAbout);
 
         powerBtn = pill("", ACCENT, 18, true);
@@ -201,7 +195,6 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         header.addView(tabRow, margins(0, dp(8), 0, 0));
         tabs[0] = tab("Colour", 0);
         tabs[1] = tab("Settings", 1);
-        tabs[2] = tab("Customise", 2);
 
         View divider = new View(this);
         divider.setBackgroundColor(0x22FFFFFF);
@@ -223,7 +216,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         // The four tab pages side by side; the strip slides left/right as you swipe.
         pagerFrame = new android.widget.FrameLayout(this);
         strip = hbox();
-        LinearLayout[] pageList = {colourPage, settingsPage, customisePage};
+        LinearLayout[] pageList = {colourPage, settingsPage};
         for (int i = 0; i < PAGES; i++) {
             ScrollView sv = new ScrollView(this);
             sv.setFillViewport(true);
@@ -239,7 +232,31 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             if (w > 0 && w != pageWidth) v.post(() -> sizePages(w));
         });
         outer.addView(pagerFrame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(outer);
+        // Customise: its own full-screen page, opened from the cog, closed with the back arrow or Back.
+        customiseLayer = vbox();
+        customiseLayer.setBackgroundColor(BG);
+        customiseLayer.setClickable(true); // don't let taps fall through to the main screen
+        customiseLayer.setOnApplyWindowInsetsListener(this::padForBars);
+        LinearLayout bar = hbox();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(pad - dp(8), dp(10), pad, dp(6));
+        TextView back = text("\u2190", 24, TEXT, false);
+        back.setPadding(dp(8), dp(4), dp(14), dp(4));
+        back.setContentDescription("Back");
+        back.setOnClickListener(v -> showCustomise(false));
+        bar.addView(back);
+        bar.addView(text("Customise", 20, TEXT, true));
+        customiseLayer.addView(bar);
+        ScrollView cs = new ScrollView(this);
+        cs.setVerticalScrollBarEnabled(false);
+        cs.addView(customisePage);
+        customiseLayer.addView(cs, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        customiseLayer.setVisibility(View.GONE);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(outer);
+        root.addView(customiseLayer);
+        setContentView(root);
+        if (state != null && state.getBoolean("customise", false)) showCustomise(true);
         touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
 
         showTab(state != null ? state.getInt("tab", 0) : 0, false);
@@ -937,7 +954,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     // =====================================================================
-    // Customise tab (Accent colour here; Feel, Preset layout and App icon are added in buildSettingsPage)
+    // Customise page, opened from the cog (Accent colour here; Feel and App icon are added in buildSettingsPage)
     // =====================================================================
 
     private void buildAccentCard(LinearLayout root) {
@@ -1306,7 +1323,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                         {"Notification", " \u2014 Off, Weaker and Stronger buttons. Tap the notification to open the app (Snooze is there)."},
                         {"Pause in apps", " \u2014 Settings tab: the filter switches off while apps you choose are open, e.g. Photos or YouTube."},
                         {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
-                        {"App icon", " \u2014 pick one in the Customise tab, then long-press WarmFrame in your app drawer and drag it to your home screen."},
+                        {"App icon", " \u2014 tap the cog at the top to pick one, then long-press WarmFrame in your app drawer and drag it to your home screen."},
                         {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
                 },
                 "Get the latest version on GitHub", this::openLatestRelease);
@@ -1964,7 +1981,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     /** Lets the pages follow your finger left/right, then snaps to the nearest tab. */
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-        if (crashMode || pagerFrame == null || pagerFrame.getVisibility() != View.VISIBLE || pageWidth == 0) {
+        if (crashMode || pagerFrame == null || (customiseLayer != null && customiseLayer.getVisibility() == View.VISIBLE) || pagerFrame.getVisibility() != View.VISIBLE || pageWidth == 0) {
             return super.dispatchTouchEvent(e);
         }
         switch (e.getActionMasked()) {
@@ -2054,6 +2071,41 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         super.onSaveInstanceState(out);
         if (crashMode) return;
         out.putInt("tab", currentTab);
+        out.putBoolean("customise", customiseLayer != null && customiseLayer.getVisibility() == View.VISIBLE);
+    }
+
+    private void showCustomise(boolean show) {
+        if (customiseLayer == null) return;
+        customiseLayer.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) customiseLayer.requestApplyInsets();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (customiseLayer != null && customiseLayer.getVisibility() == View.VISIBLE) {
+            showCustomise(false);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /** Keeps a screen clear of the status bar, camera cut-out, navigation bar and keyboard. */
+    @SuppressWarnings("deprecation")
+    private WindowInsets padForBars(View v, WindowInsets insets) {
+        int top, bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            top = bars.top;
+            bottom = Math.max(bars.bottom, ime.bottom);
+        } else {
+            top = insets.getSystemWindowInsetTop();
+            bottom = insets.getSystemWindowInsetBottom();
+        }
+        v.setPadding(0, top, 0, bottom);
+        return insets;
     }
 
     // =====================================================================
