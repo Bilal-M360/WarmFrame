@@ -180,14 +180,32 @@ public class FilterService extends Service implements SharedPreferences.OnShared
         if (on && !FilterAccessibilityService.isActive() && !pausedForApp) showOverlay(); else hideOverlay();
         updateMonitor();
 
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm != null) {
-            try {
-                nm.notify(NOTIF_ID, buildNotification());
-            } catch (RuntimeException ignored) {
-            }
-        }
+        scheduleNotificationUpdate();
         FilterTileService.requestUpdate(this);
+    }
+
+    /*
+     * Android silently drops notification updates when an app posts too many in a short time
+     * (about 5 a second). Importing presets or switching on changes several settings at once, so
+     * the final "ON" update could be dropped, leaving the notification saying OFF. Instead, wait
+     * until the changes settle, post once, then post again a moment later as a safety net.
+     */
+    private final Runnable postNotification = this::postNotificationNow;
+
+    private void scheduleNotificationUpdate() {
+        handler.removeCallbacks(postNotification);
+        handler.postDelayed(postNotification, 250);
+        handler.postDelayed(postNotification, 1600);
+    }
+
+    private void postNotificationNow() {
+        if (!Prefs.isOn(this) && !Prefs.keepNotification(this) && !Snooze.isSnoozed(this)) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        try {
+            nm.notify(NOTIF_ID, buildNotification());
+        } catch (RuntimeException ignored) {
+        }
     }
 
     // ---------------- Pause in chosen apps ----------------
@@ -429,6 +447,7 @@ public class FilterService extends Service implements SharedPreferences.OnShared
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(postNotification);
         if (instance == this) instance = null;
         Prefs.get(this).unregisterOnSharedPreferenceChangeListener(this);
         monitoring = false;
