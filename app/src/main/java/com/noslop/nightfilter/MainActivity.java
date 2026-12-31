@@ -1213,7 +1213,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         // Fade (how the filter turns on and off, so it lives in Settings)
         LinearLayout feel = card(root);
         feel.addView(heading("EFFECTS"));
-        fadesSwitch = settingSwitch(feel, "Smooth fade on and off");
+        fadesSwitch = settingSwitch(feel, "Smooth fade");
+        feel.addView(text("The filter fades in and out gently instead of switching on instantly.", 13, MUTED, false));
         fadesSwitch.setOnCheckedChangeListener((b, checked) -> {
             if (!updatingUi) Prefs.setFades(this, checked);
         });
