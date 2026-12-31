@@ -1130,6 +1130,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                 Prefs.setScheduleMode(this, mode);
                 Schedule.update(this, true);
                 if (mode == Schedule.MODE_SUN && !Prefs.hasLocation(this)) placeInput.requestFocus();
+                else hideKeyboard();
             });
             modeRow.addView(schedBtns[i], weighted(dp(3)));
         }
@@ -1598,7 +1599,17 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         return s;
     }
 
+    /** Hides the keyboard and takes focus off the postcode box. */
+    private void hideKeyboard() {
+        if (placeInput == null) return;
+        android.view.inputmethod.InputMethodManager imm =
+                getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (imm != null) imm.hideSoftInputFromWindow(placeInput.getWindowToken(), 0);
+        placeInput.clearFocus();
+    }
+
     private void lookUpPlace() {
+        hideKeyboard();
         String text = placeInput.getText().toString();
         if (text.trim().isEmpty()) return;
         Locations.Place p = Locations.resolveOffline(text);
@@ -1929,6 +1940,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     private void showTab(int index, boolean animate) {
+        hideKeyboard();
         currentTab = Math.max(0, Math.min(PAGES - 1, index));
         for (int i = 0; i < tabs.length; i++) styleTab(tabs[i], i == currentTab);
         if (pageWidth == 0) return; // positioned once the pages have been measured
@@ -1982,6 +1994,12 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     /** Lets the pages follow your finger left/right, then snaps to the nearest tab. */
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        // Tapping anywhere outside the postcode box closes the keyboard.
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && placeInput != null && placeInput.hasFocus()) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            placeInput.getGlobalVisibleRect(r);
+            if (!r.contains((int) e.getRawX(), (int) e.getRawY())) hideKeyboard();
+        }
         if (crashMode || pagerFrame == null || (customiseLayer != null && customiseLayer.getVisibility() == View.VISIBLE) || pagerFrame.getVisibility() != View.VISIBLE || pageWidth == 0) {
             return super.dispatchTouchEvent(e);
         }
@@ -2079,6 +2097,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
     private void showCustomise(boolean show) {
         if (customiseLayer == null) return;
+        hideKeyboard();
         customiseLayer.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) customiseLayer.requestApplyInsets();
     }
