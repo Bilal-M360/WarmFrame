@@ -87,6 +87,15 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     private TextView fixedOnBtn, fixedOffBtn, scheduleStatus, exactAlarmBtn;
     private EditText placeInput;
     private Switch keepNotifSwitch, fadesSwitch, pauseSwitch;
+    private TextView keepNotifHint;
+
+    /** The description under "Always show the on/off controls" matches the switch's current state. */
+    private void updateKeepNotifHint(boolean on) {
+        if (keepNotifHint == null) return;
+        keepNotifHint.setText(on
+                ? "The controls stay in your notifications, even when the filter is off."
+                : "The controls only appear while the filter is on.");
+    }
     private TextView pauseAccessBtn, pauseChooseBtn;
     private boolean chooseAppsAfterAccess;
     private final TextView[] colBtns = new TextView[2];
@@ -1204,8 +1213,10 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         keepNotifSwitch.setTextSize(15);
         keepNotifSwitch.setPadding(0, dp(8), 0, dp(4));
         notif.addView(keepNotifSwitch);
-        notif.addView(text("Off: the notification only appears while the filter is on.", 13, MUTED, false));
+        keepNotifHint = text("", 13, MUTED, false);
+        notif.addView(keepNotifHint);
         keepNotifSwitch.setOnCheckedChangeListener((b, checked) -> {
+            updateKeepNotifHint(checked);
             if (updatingUi) return;
             Prefs.setKeepNotification(this, checked); // a running service reacts to this
             if (checked) FilterService.start(this, null);
@@ -1521,6 +1532,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         exactAlarmBtn.setVisibility(needExact ? View.VISIBLE : View.GONE);
 
         keepNotifSwitch.setChecked(Prefs.keepNotification(this));
+        updateKeepNotifHint(Prefs.keepNotification(this));
         boolean pauseOn = Prefs.pauseApps(this);
         boolean usage = FilterService.hasUsageAccess(this);
         int chosenApps = Prefs.pausedPackages(this).size();
