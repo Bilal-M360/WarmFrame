@@ -8,7 +8,7 @@ A free, private blue-light filter for **Android**. It warms and dims your screen
 
 | Colour | Filter on | Settings | Customise |
 |---|---|---|---|
-| <img src="screenshots/colour.png" width="200"> | <img src="screenshots/filter-on.png" width="200"> | <img src="screenshots/settings.png" width="200"> | <img src="screenshots/customise.png" width="200"> |
+| <img src="screenshots/colour-tab.png" width="200"> | <img src="screenshots/filter-on.png" width="200"> | <img src="screenshots/settings.png" width="200"> | <img src="screenshots/customise.png" width="200"> |
 
 On/off controls stay in your notifications:
 
