@@ -1210,8 +1210,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             if (checked) FilterService.start(this, null);
         });
 
-        // Feel
-        LinearLayout feel = card(customisePage);
+        // Fade (how the filter turns on and off, so it lives in Settings)
+        LinearLayout feel = card(root);
         feel.addView(heading("EFFECTS"));
         fadesSwitch = settingSwitch(feel, "Smooth fade on and off");
         fadesSwitch.setOnCheckedChangeListener((b, checked) -> {

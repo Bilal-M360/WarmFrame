@@ -26,7 +26,7 @@ WarmFrame lays a warm tint over everything on your screen, cutting the blue ligh
 - **Schedules**: sunset to sunrise worked out on your phone from a postcode or town (no GPS), or fixed times.
 - **Pause in chosen apps** *(optional, off by default)*: the filter switches off while apps you pick are open, such as Photos or YouTube. It only asks for Usage Access if you turn it on.
 - **Accessibility mode** *(optional)*: also tints the status bar, notifications and lock screen, and blocks up to about 95% of blue light instead of 80%.
-- **Customise** *(palette icon, top right)*: pick an accent colour (or match your wallpaper on Android 12+), a pure black background for AMOLED screens, smooth fades and one of 8 app icons.
+- **Customise** *(palette icon, top right)*: pick an accent colour (or match your wallpaper on Android 12+), a pure black background for AMOLED screens and one of 8 app icons.
 - **Light on battery**: no background polling unless you use "Pause in apps", and no third-party libraries.
 
 ## Privacy
