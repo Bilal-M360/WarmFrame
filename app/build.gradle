@@ -7,8 +7,8 @@ android {
         applicationId 'com.noslop.nightfilter'
         minSdk 26
         targetSdk 35
-        versionCode 60
-        versionName '2.6'
+        versionCode 61
+        versionName '2.7'
     }
     // Fixed key so every new build installs over the previous one. The key file is NOT in the
     // repository: GitHub Actions recreates it from the WARMFRAME_KEYSTORE secret before building.

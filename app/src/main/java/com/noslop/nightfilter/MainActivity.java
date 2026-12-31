@@ -2009,7 +2009,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                 if (!dragging && !verticalLock && !touchStartedOnSlider) {
                     if (Math.abs(dy) > touchSlop && Math.abs(dy) >= Math.abs(dx)) {
                         verticalLock = true; // normal up/down scrolling
-                    } else if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                    } else if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
                         dragging = true;
                         strip.animate().cancel();
                         android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
@@ -2056,11 +2056,13 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     private boolean isOnSlider(float x, float y) {
+        // Only the Colour tab has sliders, and locked sliders can't be dragged, so they shouldn't block swiping.
+        if (currentTab != 0 || Prefs.locked(this)) return false;
         for (SeekBar sb : new SeekBar[]{tempBar, intensityBar, dimBar}) {
-            if (sb == null || !sb.isShown()) continue;
+            if (sb == null || !sb.isShown() || !sb.isEnabled()) continue;
             android.graphics.Rect r = new android.graphics.Rect();
-            sb.getGlobalVisibleRect(r);
-            r.inset(0, -dp(8));
+            if (!sb.getGlobalVisibleRect(r)) continue; // off screen (another tab is showing)
+            r.inset(0, -dp(4));
             if (r.contains((int) x, (int) y)) return true;
         }
         return false;
