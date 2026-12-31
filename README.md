@@ -6,7 +6,7 @@ A free, private blue-light filter for **Android**. It warms and dims your screen
 
 ## Screenshots
 
-| Colour | Filter on | Settings | Customise (palette icon) |
+| Colour | Filter on | Settings | Customise |
 |---|---|---|---|
 | <img src="screenshots/colour.png" width="200"> | <img src="screenshots/filter-on.png" width="200"> | <img src="screenshots/settings.png" width="200"> | <img src="screenshots/customise.png" width="200"> |
 
@@ -22,11 +22,11 @@ WarmFrame lays a warm tint over everything on your screen, cutting the blue ligh
 
 - **Colour temperature, intensity and screen dim**: dimming is separate from your phone's brightness. A live readout shows how much blue light is blocked.
 - **Presets**: Evening, Night, Bedtime and Max block (pure red), plus your own custom presets. You can save, rename, reorder (drag in Edit mode) and back them up to a file.
-- **Quick control**: a notification with Off / Weaker / Stronger buttons, a Quick Settings tile and a snooze.
+- **Quick control**: a notification with Off / Weaker / Stronger buttons, a Quick Settings tile and a snooze. If your phone clears the notification overnight, it comes back when you unlock.
 - **Schedules**: sunset to sunrise worked out on your phone from a postcode or town (no GPS), or fixed times.
 - **Pause in chosen apps** *(optional, off by default)*: the filter switches off while apps you pick are open, such as Photos or YouTube. It only asks for Usage Access if you turn it on.
 - **Accessibility mode** *(optional)*: also tints the status bar, notifications and lock screen, and blocks up to about 95% of blue light instead of 80%.
-- **Material You design**: colours match your wallpaper on Android 12+, or you can pick an accent colour and one of 8 app icons.
+- **Customise** *(palette icon, top right)*: pick an accent colour (or match your wallpaper on Android 12+), a pure black background for AMOLED screens, smooth fades and one of 8 app icons.
 - **Light on battery**: no background polling unless you use "Pause in apps", and no third-party libraries.
 
 ## Privacy
@@ -42,7 +42,7 @@ WarmFrame has **no internet permission**, so it can't send anything anywhere. Se
 
 Not sure about installing an app from GitHub? That's reasonable. **All the source code is in this repository**, so you, or someone you trust, can read exactly what it does before installing. Every APK in Releases is built from this code by GitHub Actions, and you can see each build log under the **Actions** tab.
 
-**Updating:** download the new APK and open it. It installs over the old version and keeps your settings.
+**Updating:** in the app, tap **ⓘ → Get the latest version on GitHub**, or download the new APK from Releases, and open it. It installs over the old version and keeps your settings.
 
 ## Building it yourself
 
