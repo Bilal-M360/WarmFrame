@@ -102,7 +102,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
     private LinearLayout setupCard, tabRow, colourPage, settingsPage, customisePage;
     private TextView step1Btn, step2Btn, step3Btn, finishBtn;
-    private static final int PAGES = 2; // Colour, Settings (Customise opens from the cog)
+    private static final int PAGES = 2; // Colour, Settings (Customise opens from the palette icon)
     /** Full-screen Customise page shown over the main screen when the cog is tapped. */
     private LinearLayout customiseLayer;
     private final TextView[] tabs = new TextView[PAGES];
@@ -168,7 +168,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         title.setIncludeFontPadding(false);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         ImageView cog = new ImageView(this);
-        cog.setImageResource(R.drawable.ic_settings);
+        cog.setImageResource(R.drawable.ic_palette); // palette = Customise (the Settings tab has the settings)
         cog.setColorFilter(MUTED);
         cog.setContentDescription("Customise");
         cog.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -1323,7 +1323,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                         {"Notification", " \u2014 Off, Weaker and Stronger buttons. Tap the notification to open the app (Snooze is there)."},
                         {"Pause in apps", " \u2014 Settings tab: the filter switches off while apps you choose are open, e.g. Photos or YouTube."},
                         {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
-                        {"App icon", " \u2014 tap the cog at the top to pick one, then long-press WarmFrame in your app drawer and drag it to your home screen."},
+                        {"App icon", " \u2014 tap the palette icon at the top to pick one, then long-press WarmFrame in your app drawer and drag it to your home screen."},
                         {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
                 },
                 "Get the latest version on GitHub", this::openLatestRelease);
