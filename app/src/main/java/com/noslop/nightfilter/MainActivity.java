@@ -70,6 +70,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             {3000, 45, 0}, {1500, 100, 0}, {1100, 100, 30}, {Prefs.TEMP_RED, 100, 40}};
 
     private TextView powerBtn, snoozeBtn;
+    /** The on/off card: status text plus, while the filter is on, a Snooze chip. */
+    private LinearLayout powerCard;
     private TextView tempValue, intensityValue, dimValue, blueLabel;
     private SeekBar tempBar, intensityBar, dimBar;
     private TextView lockBtn, saveBtn;
@@ -185,22 +187,43 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         cog.setPadding(dp(3), dp(3), dp(3), dp(3));
         cog.setOnClickListener(v -> showCustomise(true));
         titleRow.addView(cog, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        TextView about = infoIcon(this::showAbout); // replaces the old Info tab
-        about.setTextSize(13);
-        LinearLayout.LayoutParams alpAbout = new LinearLayout.LayoutParams(dp(24), dp(24));
-        alpAbout.setMargins(dp(12), 0, 0, 0); // "Made by Bilal" and the version live in here
+        ImageView about = new ImageView(this);
+        about.setImageResource(R.drawable.ic_info);
+        about.setColorFilter(MUTED);
+        about.setContentDescription("About and tips");
+        about.setPadding(dp(2), dp(2), dp(2), dp(2));
+        about.setOnClickListener(v -> showAbout());
+        LinearLayout.LayoutParams alpAbout = new LinearLayout.LayoutParams(dp(30), dp(30));
+        alpAbout.setMargins(dp(12), 0, 0, 0); // tips, version and "Made by Bilal Mirza" live in here
         titleRow.addView(about, alpAbout);
 
-        powerBtn = pill("", ACCENT, 19, true);
-        powerBtn.setPadding(dp(16), dp(16), dp(16), dp(16));
-        header.addView(powerBtn, margins(0, dp(16), 0, dp(8)));
-        powerBtn.setOnClickListener(v -> {
-            onPowerTapped();
-        });
-
-        snoozeBtn = pill("Snooze", SURFACE_2, 15, false);
-        header.addView(snoozeBtn, margins(0, 0, 0, dp(6)));
+        powerCard = vbox();
+        powerCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        powerCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        powerCard.setOnClickListener(v -> onPowerTapped());
+        header.addView(powerCard, margins(0, dp(16), 0, dp(4)));
+        powerBtn = text("", 19, TEXT, false);
+        powerBtn.setGravity(Gravity.CENTER);
+        powerCard.addView(powerBtn);
+        // Snooze: a small chip inside the card, only while the filter is on.
+        snoozeBtn = text("Snooze", 13, 0xFFFFFFFF, false);
+        android.graphics.drawable.Drawable pause = getDrawable(R.drawable.ic_pause).mutate();
+        pause.setTint(0xFFFFFFFF);
+        pause.setBounds(0, 0, dp(15), dp(15));
+        snoozeBtn.setCompoundDrawables(pause, null, null, null);
+        snoozeBtn.setCompoundDrawablePadding(dp(5));
+        snoozeBtn.setGravity(Gravity.CENTER_VERTICAL);
+        snoozeBtn.setPadding(dp(14), dp(6), dp(16), dp(6));
+        GradientDrawable chip = new GradientDrawable();
+        chip.setCornerRadius(dp(16));
+        chip.setStroke(dp(1), 0xB3FFFFFF);
+        snoozeBtn.setBackground(chip);
         snoozeBtn.setOnClickListener(v -> chooseSnooze());
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        chipLp.setMargins(0, dp(10), 0, 0);
+        powerCard.addView(snoozeBtn, chipLp);
+        snoozeBtn.setVisibility(View.GONE);
 
         tabRow = hbox();
         header.addView(tabRow, margins(0, dp(8), 0, 0));
@@ -439,13 +462,6 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         adjHead.setGravity(Gravity.CENTER_VERTICAL);
         sliders.addView(adjHead);
         adjHead.addView(heading("ADJUST"));
-        adjHead.addView(infoIcon(() -> showInfo("Adjust", new String[][]{
-                {"Colour temperature", " \u2014 further right is warmer. At 1900K and below the tint has no blue."},
-                {"Colour intensity", " \u2014 how strong the tint is."},
-                {"Screen dim", " \u2014 darkens the screen, separately from your phone's brightness. Lowering both helps most."},
-                {"Exact values", " \u2014 tap a number (e.g. 40%) to type it in instead of using the slider."},
-                {"Blue light blocked", " \u2014 Android caps normal filters at ~80% so taps still work. Accessibility mode (Settings \u2192 Advanced) goes to ~95%."},
-        })));
         adjHead.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         lockBtn = pill("", SURFACE_2, 14, false);
         lockBtn.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -473,14 +489,6 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         head.setGravity(Gravity.CENTER_VERTICAL);
         presets.addView(head);
         head.addView(heading("PRESETS"));
-        head.addView(infoIcon(() -> showInfo("Presets",
-                "Tap Edit to rearrange presets (long-press and drag) or choose 2 or 3 per row. Otherwise, long-press your own presets to rename or delete them, or Evening, Night, Bedtime or Max block to hide one (bring it back in Settings \u2192 Advanced).",
-                new String[][]{
-                {"Evening", " \u2014 a light tint for early evening."},
-                {"Night", " \u2014 blocks the most blue Android allows (~80%) and stays easy to read."},
-                {"Bedtime", " \u2014 the same blocking, deeper and dimmer."},
-                {"Max block", " \u2014 pure red. Also cuts green light: the best choice for sleep."},
-        })));
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         saveBtn = pill("Save", SURFACE_2, 14, true);
         saveBtn.setPadding(dp(16), dp(6), dp(16), dp(6));
@@ -634,7 +642,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     /** Number box with the numeric keypad open; the slider follows the typed value. */
     private void askNumber(String title, String hint, int current, int min, int max, IntConsumer onSet) {
         if (Prefs.locked(this)) {
-            Toast.makeText(this, "Unlock first (\uD83D\uDD12 above)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Unlock first (tap Locked above)", Toast.LENGTH_SHORT).show();
             return;
         }
         EditText input = new EditText(this);
@@ -882,7 +890,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
     private boolean blockedByLock() {
         if (!Prefs.locked(this)) return false;
-        Toast.makeText(this, "Unlock first (\uD83D\uDD12 above)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Unlock first (tap Locked above)", Toast.LENGTH_SHORT).show();
         return true;
     }
 
@@ -1263,7 +1271,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         setupPermCard.addView(batteryBtn, margins(0, dp(6), 0, 0));
 
         // Advanced (collapsed)
-        advancedToggle = pill("Advanced  \u25B8", BG, 15, false);
+        advancedToggle = pill("Advanced", BG, 15, false);
+        setChevron(advancedToggle, false);
         root.addView(advancedToggle, margins(0, dp(14), 0, 0));
         advancedBox = vbox();
         advancedBox.setVisibility(View.GONE);
@@ -1271,7 +1280,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         advancedToggle.setOnClickListener(v -> {
             boolean show = advancedBox.getVisibility() != View.VISIBLE;
             advancedBox.setVisibility(show ? View.VISIBLE : View.GONE);
-            advancedToggle.setText(show ? "Advanced  \u25BE" : "Advanced  \u25B8");
+            setChevron(advancedToggle, show);
             if (show) { // scroll down so the opened section is in view
                 pageScrolls[1].post(() -> pageScrolls[1].smoothScrollTo(0, advancedToggle.getTop() - dp(8)));
             }
@@ -1330,18 +1339,60 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     // Info tab
     // =====================================================================
 
-    /** The old Info tab, now a pop-up from the ⓘ at the top right. */
+    /** About and tips, grouped by section, from the info icon at the top right. */
     private void showAbout() {
-        showInfo("WarmFrame v" + versionName(),
-                "Made by Bilal. No ads, no tracking, no internet access. Your settings never leave your phone.",
-                new String[][]{
-                        {"Notification", " \u2014 Off, Weaker and Stronger buttons. Tap the notification to open the app (Snooze is there)."},
-                        {"Pause in apps", " \u2014 Settings tab: the filter switches off while apps you choose are open, e.g. Photos or YouTube."},
-                        {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
-                        {"App icon", " \u2014 tap the palette icon at the top to pick one, then long-press WarmFrame in your app drawer and drag it to your home screen."},
-                        {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
-                },
-                "Get the latest version on GitHub", this::openLatestRelease);
+        LinearLayout box = vbox();
+        box.setPadding(dp(22), dp(4), dp(22), dp(4));
+        aboutSection(box, "ADJUST", new String[][]{
+                {"Colour temperature", " \u2014 further right is warmer. At 1900K and below the tint has no blue."},
+                {"Colour intensity", " \u2014 how strong the tint is."},
+                {"Screen dim", " \u2014 darkens the screen, separately from your phone's brightness. Lowering both helps most."},
+                {"Locked", " \u2014 stops the sliders moving by accident. Tap it to unlock."},
+                {"Exact values", " \u2014 when unlocked, tap a number (e.g. 40%) to type it in."},
+                {"Blue light blocked", " \u2014 Android caps normal filters at ~80% so taps still work. Accessibility mode (Settings \u2192 Advanced) goes to ~95%."},
+        });
+        aboutSection(box, "PRESETS", new String[][]{
+                {"Tap", " a preset to use it, tap it again to turn it off. Save updates your selected custom preset; + adds a new one."},
+                {"Edit", " to rearrange (long-press and drag) or choose 2 or 3 per row."},
+                {"Long-press", " your own presets to rename or delete them, or Evening, Night, Bedtime or Max block to hide one (bring it back in Settings \u2192 Advanced)."},
+                {"Night and Bedtime", " block the most blue Android allows (~80%); Max block is pure red, the best choice for sleep."},
+        });
+        aboutSection(box, "GOOD TO KNOW", new String[][]{
+                {"Notification", " \u2014 Off, Weaker and Stronger buttons. Tap it to open the app."},
+                {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
+                {"App icon and colours", " \u2014 tap the palette icon at the top."},
+                {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
+                {"Privacy", " \u2014 no ads, no tracking and no internet access. Your settings never leave your phone."},
+        });
+        TextView gh = pill("Get the latest version on GitHub", ACCENT, 15, true);
+        gh.setOnClickListener(v -> openLatestRelease());
+        box.addView(gh, margins(0, dp(18), 0, 0));
+        TextView by = text("Made by Bilal Mirza", 13, MUTED, false);
+        by.setGravity(Gravity.CENTER);
+        box.addView(by, margins(0, dp(12), 0, dp(4)));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new AlertDialog.Builder(this)
+                .setTitle("WarmFrame v" + versionName())
+                .setView(sv)
+                .setPositiveButton("Got it", null)
+                .show();
+    }
+
+    private void aboutSection(LinearLayout box, String title, String[][] items) {
+        TextView h = heading(title);
+        h.setPadding(0, dp(14), 0, 0);
+        box.addView(h);
+        box.addView(rich(items));
+    }
+
+    /** Adds a right-pointing (closed) or down-pointing (open) arrow icon after a label. */
+    private void setChevron(TextView t, boolean open) {
+        android.graphics.drawable.Drawable d = getDrawable(open ? R.drawable.ic_expand_more : R.drawable.ic_chevron_right).mutate();
+        d.setTint(TEXT);
+        d.setBounds(0, 0, dp(20), dp(20));
+        t.setCompoundDrawables(null, null, d, null);
+        t.setCompoundDrawablePadding(dp(2));
     }
 
     static final String RELEASES_URL = "https://github.com/Bilal-M360/WarmFrame/releases/latest";
@@ -1483,11 +1534,9 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         boolean snoozed = Snooze.isSnoozed(this);
 
         stylePower(on, snoozed);
-        // Always shown (so there's no empty gap and nothing moves); greyed out unless the filter is on.
+        // Snooze chip only while the filter is on.
         boolean canSnooze = on && !snoozed;
-        if (Prefs.setupDone(this)) snoozeBtn.setVisibility(View.VISIBLE);
-        snoozeBtn.setEnabled(canSnooze);
-        snoozeBtn.setAlpha(canSnooze ? 1f : 0.35f);
+        snoozeBtn.setVisibility(canSnooze ? View.VISIBLE : View.GONE);
 
         boolean locked = Prefs.locked(this);
         for (TextView tv : new TextView[]{tempValue, intensityValue, dimValue}) {
@@ -1495,7 +1544,12 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                     : tv.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG); // underlined = tap to type
             tv.setAlpha(locked ? 0.6f : 1f);
         }
-        lockBtn.setText(locked ? "\uD83D\uDD12 Locked" : "\uD83D\uDD13 Unlocked");
+        lockBtn.setText(locked ? "Locked" : "Unlocked");
+        android.graphics.drawable.Drawable lk = getDrawable(locked ? R.drawable.ic_lock : R.drawable.ic_lock_open).mutate();
+        lk.setTint(TEXT);
+        lk.setBounds(0, 0, dp(16), dp(16));
+        lockBtn.setCompoundDrawables(lk, null, null, null);
+        lockBtn.setCompoundDrawablePadding(dp(6));
         for (SeekBar sb : new SeekBar[]{tempBar, intensityBar, dimBar}) {
             sb.setEnabled(!locked);
             sb.setAlpha(locked ? 0.45f : 1f);
@@ -1596,7 +1650,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             status = on ? "Filter on" : "Filter off";
             hint = on ? "Tap to turn off" : "Tap to turn on";
         }
-        stylePill(powerBtn, on ? ACCENT : SURFACE_2, false);
+        stylePill(powerCard, on ? ACCENT : SURFACE_2);
         // Bold status on top, smaller and lighter instruction underneath.
         SpannableStringBuilder sb = new SpannableStringBuilder(status + "\n" + hint);
         sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, status.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1927,7 +1981,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         setupCard.setVisibility(inSetup ? View.VISIBLE : View.GONE);
         setupScroll.setVisibility(inSetup ? View.VISIBLE : View.GONE);
         pagerFrame.setVisibility(inSetup ? View.GONE : View.VISIBLE);
-        powerBtn.setVisibility(inSetup ? View.GONE : View.VISIBLE);
+        powerCard.setVisibility(inSetup ? View.GONE : View.VISIBLE);
         tabRow.setVisibility(inSetup ? View.GONE : View.VISIBLE);
         if (inSetup) {
             snoozeBtn.setVisibility(View.GONE);
@@ -2224,6 +2278,16 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         return b;
     }
 
+    private void stylePill(View b, int colour) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(colour);
+        shape.setCornerRadius(dp(22));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(22));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, mask));
+    }
+
     private void stylePill(TextView b, int colour, boolean outlined) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(colour);
@@ -2249,7 +2313,13 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     private SeekBar slider(LinearLayout parent, int max, IntConsumer onUserChange) {
-        SeekBar s = new SeekBar(this);
+        SeekBar s = new SeekBar(this) {
+            @Override protected void drawableStateChanged() {
+                super.drawableStateChanged();
+                // Keep the handle bright when locked (Android fades disabled sliders).
+                if (getThumb() != null) getThumb().setAlpha(255);
+            }
+        };
         s.setMax(max);
         s.setPadding(dp(14), dp(14), dp(14), dp(10));
         styleSlider(s);
