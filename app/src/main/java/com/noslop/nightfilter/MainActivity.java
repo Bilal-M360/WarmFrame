@@ -158,22 +158,24 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         LinearLayout titleRow = hbox();
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(titleRow);
-        // Logo: the moon icon, then "Warm" in the accent colour and "Frame" in white.
+        // Logo: the app icon in a rounded accent badge, then a clean "WarmFrame" wordmark.
+        android.widget.FrameLayout badge = new android.widget.FrameLayout(this);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(ACCENT);
+        badgeBg.setCornerRadius(dp(10));
+        badge.setBackground(badgeBg);
         ImageView moon = new ImageView(this);
         moon.setImageResource(R.drawable.ic_moon);
-        moon.setColorFilter(ACCENT_LIGHT);
-        LinearLayout.LayoutParams moonLp = new LinearLayout.LayoutParams(dp(30), dp(30));
-        moonLp.setMargins(0, 0, dp(3), 0); // the icon has its own padding, so keep this small
-        titleRow.addView(moon, moonLp);
-        SpannableStringBuilder logo = new SpannableStringBuilder("WarmFrame");
-        logo.setSpan(new ForegroundColorSpan(ACCENT_LIGHT), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView title = text("", 22, TEXT, false);
-        title.setText(logo);
-        try {
-            title.setTypeface(getResources().getFont(R.font.rubik_mono_one)); // logo font (OFL licence)
-        } catch (RuntimeException e) {
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-        }
+        moon.setColorFilter(0xFFFFFFFF);
+        android.widget.FrameLayout.LayoutParams moonLp = new android.widget.FrameLayout.LayoutParams(dp(24), dp(24));
+        moonLp.gravity = Gravity.CENTER;
+        badge.addView(moon, moonLp);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        badgeLp.setMargins(0, 0, dp(10), 0);
+        titleRow.addView(badge, badgeLp);
+        TextView title = text("WarmFrame", 25, TEXT, false);
+        title.setTypeface(logoFont());
+        title.setLetterSpacing(-0.02f);
         title.setIncludeFontPadding(false);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         ImageView cog = new ImageView(this);
@@ -2105,6 +2107,15 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         if (crashMode) return;
         out.putInt("tab", currentTab);
         out.putBoolean("customise", customiseLayer != null && customiseLayer.getVisibility() == View.VISIBLE);
+    }
+
+    /** Outfit Bold for the logo (SIL Open Font License); falls back to the system bold font. */
+    private Typeface logoFont() {
+        try {
+            return new Typeface.Builder(getAssets(), "outfit.ttf").setFontVariationSettings("'wght' 700").build();
+        } catch (RuntimeException e) {
+            return Typeface.DEFAULT_BOLD;
+        }
     }
 
     private void showCustomise(boolean show) {

@@ -52,4 +52,4 @@ Every push to `main` builds the APK with GitHub Actions and publishes it as the 
 
 Made by Bilal.
 
-The logo uses the Rubik Mono One font, under the SIL Open Font License (see `licenses/`).
+The logo uses the Outfit font, under the SIL Open Font License (see `licenses/`).
