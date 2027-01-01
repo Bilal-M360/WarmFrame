@@ -191,8 +191,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         alpAbout.setMargins(dp(12), 0, 0, 0); // "Made by Bilal" and the version live in here
         titleRow.addView(about, alpAbout);
 
-        powerBtn = pill("", ACCENT, 18, true);
-        powerBtn.setPadding(dp(16), dp(18), dp(16), dp(18));
+        powerBtn = pill("", ACCENT, 19, true);
+        powerBtn.setPadding(dp(16), dp(16), dp(16), dp(16));
         header.addView(powerBtn, margins(0, dp(16), 0, dp(8)));
         powerBtn.setOnClickListener(v -> {
             onPowerTapped();
@@ -1588,13 +1588,24 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     private void stylePower(boolean on, boolean snoozed) {
+        String status, hint;
         if (snoozed) {
-            powerBtn.setText("Snoozed until " + DateFormat.getTimeFormat(this).format(new Date(Prefs.snoozeUntil(this)))
-                    + "\ntap to resume");
+            status = "Snoozed until " + DateFormat.getTimeFormat(this).format(new Date(Prefs.snoozeUntil(this)));
+            hint = "Tap to resume";
         } else {
-            powerBtn.setText(on ? "Filter is ON\ntap to turn off" : "Filter is OFF\ntap to turn on");
+            status = on ? "Filter on" : "Filter off";
+            hint = on ? "Tap to turn off" : "Tap to turn on";
         }
         stylePill(powerBtn, on ? ACCENT : SURFACE_2, false);
+        // Bold status on top, smaller and lighter instruction underneath.
+        SpannableStringBuilder sb = new SpannableStringBuilder(status + "\n" + hint);
+        sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, status.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int h = status.length() + 1;
+        sb.setSpan(new android.text.style.RelativeSizeSpan(0.72f), h, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(on ? 0xD9FFFFFF : MUTED), h, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        powerBtn.setTypeface(Typeface.DEFAULT);
+        powerBtn.setLineSpacing(dp(2), 1f);
+        powerBtn.setText(sb);
     }
 
     // ---------------- Schedule helpers ----------------
