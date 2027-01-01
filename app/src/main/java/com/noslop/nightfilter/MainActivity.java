@@ -1339,51 +1339,100 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     // Info tab
     // =====================================================================
 
-    /** About and tips, grouped by section, from the info icon at the top right. */
+    /** About and tips: a custom dark sheet grouped by section, from the info icon at the top right. */
     private void showAbout() {
-        LinearLayout box = vbox();
-        box.setPadding(dp(22), dp(4), dp(22), dp(4));
-        aboutSection(box, "ADJUST", new String[][]{
-                {"Colour temperature", " \u2014 further right is warmer. At 1900K and below the tint has no blue."},
-                {"Colour intensity", " \u2014 how strong the tint is."},
-                {"Screen dim", " \u2014 darkens the screen, separately from your phone's brightness. Lowering both helps most."},
-                {"Locked", " \u2014 stops the sliders moving by accident. Tap it to unlock."},
-                {"Exact values", " \u2014 when unlocked, tap a number (e.g. 40%) to type it in."},
-                {"Blue light blocked", " \u2014 Android caps normal filters at ~80% so taps still work. Accessibility mode (Settings \u2192 Advanced) goes to ~95%."},
+        android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        LinearLayout sheet = vbox();
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(mix(SURFACE, SURFACE_2, 0.5f));
+        bg.setCornerRadius(dp(26));
+        sheet.setBackground(bg);
+        sheet.setPadding(dp(22), dp(20), dp(22), dp(18));
+
+        LinearLayout top = hbox();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text("WarmFrame v" + versionName(), 20, TEXT, true);
+        top.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView close = new ImageView(this);
+        close.setImageResource(R.drawable.ic_close);
+        close.setColorFilter(MUTED);
+        close.setContentDescription("Close");
+        close.setPadding(dp(4), dp(4), dp(4), dp(4));
+        close.setOnClickListener(v -> d.dismiss());
+        top.addView(close, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        sheet.addView(top);
+
+        LinearLayout body = vbox();
+        aboutSection(body, "ADJUST", new Object[][]{
+                {R.drawable.ic_i_temp, "Colour temperature", " makes the screen warmer. At 1900K and below the tint has no blue."},
+                {R.drawable.ic_i_tune, "Colour intensity", " sets how strong the tint is."},
+                {R.drawable.ic_i_dim, "Screen dim", " darkens beyond your phone's lowest brightness. Lowering both helps most."},
+                {R.drawable.ic_lock, "Locked", " stops the sliders moving by accident. Tap it to unlock."},
+                {R.drawable.ic_i_edit, "Exact values:", " when unlocked, tap a number (e.g. 40%) to type it in."},
+                {R.drawable.ic_i_shield, "Blue light blocked", " is capped at ~80% so taps still work. Accessibility mode (Settings \u2192 Advanced) goes to ~95%."},
         });
-        aboutSection(box, "PRESETS", new String[][]{
-                {"Tap", " a preset to use it, tap it again to turn it off. Save updates your selected custom preset; + adds a new one."},
-                {"Edit", " to rearrange (long-press and drag) or choose 2 or 3 per row."},
-                {"Long-press", " your own presets to rename or delete them, or Evening, Night, Bedtime or Max block to hide one (bring it back in Settings \u2192 Advanced)."},
-                {"Night and Bedtime", " block the most blue Android allows (~80%); Max block is pure red, the best choice for sleep."},
+        aboutSection(body, "PRESETS", new Object[][]{
+                {R.drawable.ic_i_touch, "Tap", " a preset to use it, and again to turn it off. Save updates your custom preset; + adds a new one."},
+                {R.drawable.ic_i_move, "Edit", " to rearrange (long-press and drag) or choose 2 or 3 per row."},
+                {R.drawable.ic_i_edit, "Long-press", " your own presets to rename or delete them, or a built-in one to hide it (restore in Settings \u2192 Advanced)."},
+                {R.drawable.ic_moon, "Max block", " is pure red, the best choice for sleep. Night and Bedtime block ~80% of blue."},
         });
-        aboutSection(box, "GOOD TO KNOW", new String[][]{
-                {"Notification", " \u2014 Off, Weaker and Stronger buttons. Tap it to open the app."},
-                {"Quick Settings tile", " \u2014 pull the shade down fully, tap the pencil, drag WarmFrame in."},
-                {"App icon and colours", " \u2014 tap the palette icon at the top."},
-                {"Android's \u201cdisplaying over other apps\u201d notice", " \u2014 long-press it and switch it off to hide it for good."},
-                {"Privacy", " \u2014 no ads, no tracking and no internet access. Your settings never leave your phone."},
+        aboutSection(body, "GOOD TO KNOW", new Object[][]{
+                {R.drawable.ic_i_bell, "Notification:", " Off, Weaker and Stronger buttons. Tap it to open the app."},
+                {R.drawable.ic_i_tiles, "Quick Settings tile:", " pull the shade down fully, tap the pencil, drag WarmFrame in."},
+                {R.drawable.ic_palette, "Colours and app icon:", " tap the palette icon at the top."},
+                {R.drawable.ic_i_hide, "\u201cDisplaying over other apps\u201d", " notice: long-press it and switch it off to hide it."},
+                {R.drawable.ic_i_shield, "Private:", " no ads, no tracking and no internet access."},
         });
         TextView gh = pill("Get the latest version on GitHub", ACCENT, 15, true);
+        gh.setTextColor(0xFFFFFFFF);
         gh.setOnClickListener(v -> openLatestRelease());
-        box.addView(gh, margins(0, dp(18), 0, 0));
+        body.addView(gh, margins(0, dp(20), 0, 0));
         TextView by = text("Made by Bilal Mirza", 13, MUTED, false);
         by.setGravity(Gravity.CENTER);
-        box.addView(by, margins(0, dp(12), 0, dp(4)));
+        body.addView(by, margins(0, dp(12), 0, 0));
         ScrollView sv = new ScrollView(this);
-        sv.addView(box);
-        new AlertDialog.Builder(this)
-                .setTitle("WarmFrame v" + versionName())
-                .setView(sv)
-                .setPositiveButton("Got it", null)
-                .show();
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(body);
+        sheet.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        d.setContentView(sheet);
+        android.view.Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            w.setLayout((int) (dm.widthPixels * 0.92f), (int) (dm.heightPixels * 0.82f));
+            w.setDimAmount(0.65f);
+        }
+        d.show();
     }
 
-    private void aboutSection(LinearLayout box, String title, String[][] items) {
+    /** One section of the About sheet: a small heading, then rows of accent icon + text. */
+    private void aboutSection(LinearLayout box, String title, Object[][] items) {
         TextView h = heading(title);
-        h.setPadding(0, dp(14), 0, 0);
+        h.setPadding(0, dp(18), 0, dp(2));
         box.addView(h);
-        box.addView(rich(items));
+        for (Object[] it : items) {
+            LinearLayout row = hbox();
+            row.setPadding(0, dp(10), 0, 0);
+            ImageView ic = new ImageView(this);
+            ic.setImageResource((Integer) it[0]);
+            ic.setColorFilter(ACCENT_LIGHT);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(19), dp(19));
+            ilp.setMargins(0, dp(1), dp(12), 0);
+            row.addView(ic, ilp);
+            SpannableStringBuilder sb = new SpannableStringBuilder((String) it[1]);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new ForegroundColorSpan(TEXT), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append((String) it[2]);
+            TextView t = text("", 14, MUTED, false);
+            t.setText(sb);
+            t.setLineSpacing(0, 1.2f);
+            row.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            box.addView(row);
+        }
     }
 
     /** Adds a right-pointing (closed) or down-pointing (open) arrow icon after a label. */
