@@ -1377,7 +1377,6 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         LinearLayout body = vbox();
         aboutSection(body, "ADJUST", new Object[][]{
                 {R.drawable.ic_i_temp, "Colour temperature", " makes the screen warmer. At 1900K and below the tint has no blue."},
-                {R.drawable.ic_i_tune, "Colour intensity", " sets how strong the tint is."},
                 {R.drawable.ic_i_dim, "Screen dim", " darkens beyond your phone's lowest brightness. Lowering both helps most."},
                 {R.drawable.ic_lock, "Locked", " stops the sliders moving by accident. Tap it to unlock."},
                 {R.drawable.ic_i_edit, "Exact values:", " when unlocked, tap a number (e.g. 40%) to type it in."},
@@ -1392,7 +1391,6 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         aboutSection(body, "GOOD TO KNOW", new Object[][]{
                 {R.drawable.ic_i_bell, "Notification:", " Off, Weaker and Stronger buttons. Tap it to open the app."},
                 {R.drawable.ic_i_tiles, "Quick Settings tile:", " pull the shade down fully, tap the pencil, drag WarmFrame in."},
-                {R.drawable.ic_palette, "Colours and app icon:", " tap the palette icon at the top."},
                 {R.drawable.ic_i_hide, "\u201cDisplaying over other apps\u201d", " notice: long-press it and switch it off to hide it."},
                 {R.drawable.ic_i_shield, "Private:", " no ads, no tracking and no internet access."},
         });
