@@ -1615,7 +1615,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         dimBar.setContentDescription("Screen dim slider");
         for (SeekBar sb : new SeekBar[]{tempBar, intensityBar, dimBar}) {
             sb.setEnabled(!locked);
-            sb.setAlpha(1f); // handle stays bright; Android already softens the track when locked
+            sb.setAlpha(locked ? 0.45f : 1f);
         }
         saveBtn.setAlpha(locked ? 0.4f : 1f);
         tempBar.setProgress((Prefs.TEMP_MAX - temp) / 100);
@@ -2414,13 +2414,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     }
 
     private SeekBar slider(LinearLayout parent, int max, IntConsumer onUserChange) {
-        SeekBar s = new SeekBar(this) {
-            @Override protected void drawableStateChanged() {
-                super.drawableStateChanged();
-                // Keep the handle bright when locked (Android fades disabled sliders).
-                if (getThumb() != null) getThumb().setAlpha(255);
-            }
-        };
+        SeekBar s = new SeekBar(this);
         s.setMax(max);
         s.setPadding(dp(14), dp(14), dp(14), dp(10));
         styleSlider(s);
