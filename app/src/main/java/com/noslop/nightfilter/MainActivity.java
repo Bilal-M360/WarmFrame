@@ -91,12 +91,12 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     private Switch keepNotifSwitch, fadesSwitch, pauseSwitch;
     private TextView keepNotifHint;
 
-    /** The description under "Always show the on/off controls" matches the switch's current state. */
+    /** The description under "Keep controls in notifications" matches the switch's current state. */
     private void updateKeepNotifHint(boolean on) {
         if (keepNotifHint == null) return;
         keepNotifHint.setText(on
-                ? "The controls stay in your notifications, even when the filter is off."
-                : "The controls only appear while the filter is on.");
+                ? "The on/off buttons stay in your notifications, even when the filter is off."
+                : "The on/off buttons only appear in your notifications while the filter is on.");
     }
     private TextView pauseAccessBtn, pauseChooseBtn;
     private boolean chooseAppsAfterAccess;
@@ -219,6 +219,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         chip.setStroke(dp(1), 0xB3FFFFFF);
         snoozeBtn.setBackground(chip);
         snoozeBtn.setOnClickListener(v -> chooseSnooze());
+        snoozeBtn.setContentDescription("Snooze the filter");
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         chipLp.setMargins(0, dp(10), 0, 0);
@@ -589,7 +590,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             row.addView(new View(this), lp);
         }
         if (presetChips.isEmpty()) {
-            presetBox.addView(text("No presets. Tap \uFF0B to save one, or restore them in Settings \u2192 Advanced.",
+            presetBox.addView(text("No presets. Tap \uFF0B to save one, or restore them in Settings \u2192 More options.",
                     14, MUTED, false));
         }
     }
@@ -613,7 +614,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         b.setOnLongClickListener(x -> {
             new AlertDialog.Builder(this)
                     .setTitle("Remove \u201c" + name + "\u201d?")
-                    .setMessage("Bring it back any time in Settings \u2192 Advanced.")
+                    .setMessage("Bring it back any time in Settings \u2192 More options.")
                     .setPositiveButton("Remove", (d, w) -> Prefs.setPresetHidden(this, name, true))
                     .setNegativeButton("Cancel", null)
                     .show();
@@ -799,6 +800,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                 if (active) builtInMatched = true;
             }
             stylePill(presetChips.get(i), SURFACE_2, active && on);
+            presetChips.get(i).setSelected(active && on); // screen readers announce "selected"
         }
     }
 
@@ -1004,6 +1006,7 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             name.setGravity(Gravity.CENTER);
             name.setPadding(0, dp(4), 0, 0);
             cell.addView(name);
+            cell.setContentDescription((isWallpaper ? "Wallpaper" : ACCENT_NAMES[i]) + " accent colour" + (selected ? ", selected" : ""));
             cell.setOnClickListener(v -> {
                 if (selected) return;
                 Prefs.setAccent(this, value);
@@ -1196,9 +1199,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
         // Pause in chosen apps (off by default; Usage Access only requested when switched on)
         LinearLayout pause = card(root);
-        pause.addView(heading("PAUSE IN APPS"));
-        pauseSwitch = settingSwitch(pause, "Pause the filter in chosen apps");
-        pause.addView(text("Handy for photos, videos or games. Needs Usage Access.", 13, MUTED, false));
+        pauseSwitch = settingSwitch(pause, "Pause in chosen apps");
+        pause.addView(text("For photos, videos or games. WarmFrame will ask permission to see which app is open.", 13, MUTED, false));
         pauseAccessBtn = pill("Allow Usage Access", ACCENT, 15, true);
         pauseAccessBtn.setOnClickListener(v -> openUsageAccess());
         pause.addView(pauseAccessBtn, margins(0, dp(10), 0, 0));
@@ -1215,10 +1217,9 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
         // Notification
         LinearLayout notif = card(root);
-        notif.addView(heading("NOTIFICATION"));
         keepNotifSwitch = new Switch(this);
         tintSwitch(keepNotifSwitch);
-        keepNotifSwitch.setText("Always show the on/off controls");
+        keepNotifSwitch.setText("Keep controls in notifications");
         keepNotifSwitch.setTextColor(TEXT);
         keepNotifSwitch.setTextSize(15);
         keepNotifSwitch.setPadding(0, dp(8), 0, dp(4));
@@ -1234,9 +1235,8 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
 
         // Fade (how the filter turns on and off, so it lives in Settings)
         LinearLayout feel = card(root);
-        feel.addView(heading("EFFECTS"));
         fadesSwitch = settingSwitch(feel, "Smooth fade");
-        feel.addView(text("The filter fades in and out gently instead of switching on instantly.", 13, MUTED, false));
+        feel.addView(text("The filter fades in and out gently instead of switching instantly.", 13, MUTED, false));
         fadesSwitch.setOnCheckedChangeListener((b, checked) -> {
             if (!updatingUi) Prefs.setFades(this, checked);
         });
@@ -1271,16 +1271,26 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         setupPermCard.addView(batteryBtn, margins(0, dp(6), 0, 0));
 
         // Advanced (collapsed)
-        advancedToggle = pill("Advanced", BG, 15, false);
+        advancedToggle = pill("More options", BG, 15, false);
         setChevron(advancedToggle, false);
+        advancedToggle.setContentDescription("More options, collapsed");
         root.addView(advancedToggle, margins(0, dp(14), 0, 0));
         advancedBox = vbox();
         advancedBox.setVisibility(View.GONE);
         root.addView(advancedBox);
         advancedToggle.setOnClickListener(v -> {
             boolean show = advancedBox.getVisibility() != View.VISIBLE;
-            advancedBox.setVisibility(show ? View.VISIBLE : View.GONE);
             setChevron(advancedToggle, show);
+            advancedToggle.setContentDescription("More options, " + (show ? "expanded" : "collapsed"));
+            if (show) {
+                advancedBox.setAlpha(0f);
+                advancedBox.setTranslationY(-dp(12));
+                advancedBox.setVisibility(View.VISIBLE);
+                advancedBox.animate().alpha(1f).translationY(0).setDuration(220).start();
+            } else {
+                advancedBox.animate().alpha(0f).translationY(-dp(8)).setDuration(150)
+                        .withEndAction(() -> advancedBox.setVisibility(View.GONE)).start();
+            }
             if (show) { // scroll down so the opened section is in view
                 pageScrolls[1].post(() -> pageScrolls[1].smoothScrollTo(0, advancedToggle.getTop() - dp(8)));
             }
@@ -1371,12 +1381,12 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
                 {R.drawable.ic_i_dim, "Screen dim", " darkens beyond your phone's lowest brightness. Lowering both helps most."},
                 {R.drawable.ic_lock, "Locked", " stops the sliders moving by accident. Tap it to unlock."},
                 {R.drawable.ic_i_edit, "Exact values:", " when unlocked, tap a number (e.g. 40%) to type it in."},
-                {R.drawable.ic_i_shield, "Blue light blocked", " is capped at ~80% so taps still work. Accessibility mode (Settings \u2192 Advanced) goes to ~95%."},
+                {R.drawable.ic_i_shield, "Blue light blocked", " is capped at ~80% so taps still work. Accessibility mode (Settings \u2192 More options) goes to ~95%."},
         });
         aboutSection(body, "PRESETS", new Object[][]{
                 {R.drawable.ic_i_touch, "Tap", " a preset to use it, and again to turn it off. Save updates your custom preset; + adds a new one."},
                 {R.drawable.ic_i_move, "Edit", " to rearrange (long-press and drag) or choose 2 or 3 per row."},
-                {R.drawable.ic_i_edit, "Long-press", " your own presets to rename or delete them, or a built-in one to hide it (restore in Settings \u2192 Advanced)."},
+                {R.drawable.ic_i_edit, "Long-press", " your own presets to rename or delete them, or a built-in one to hide it (restore in Settings \u2192 More options)."},
                 {R.drawable.ic_moon, "Max block", " is pure red, the best choice for sleep. Night and Bedtime block ~80% of blue."},
         });
         aboutSection(body, "GOOD TO KNOW", new Object[][]{
@@ -1599,9 +1609,13 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         lk.setBounds(0, 0, dp(16), dp(16));
         lockBtn.setCompoundDrawables(lk, null, null, null);
         lockBtn.setCompoundDrawablePadding(dp(6));
+        lockBtn.setContentDescription(locked ? "Sliders locked. Double-tap to unlock." : "Sliders unlocked. Double-tap to lock.");
+        tempBar.setContentDescription("Colour temperature slider");
+        intensityBar.setContentDescription("Colour intensity slider");
+        dimBar.setContentDescription("Screen dim slider");
         for (SeekBar sb : new SeekBar[]{tempBar, intensityBar, dimBar}) {
             sb.setEnabled(!locked);
-            sb.setAlpha(locked ? 0.45f : 1f);
+            sb.setAlpha(1f); // handle stays bright; Android already softens the track when locked
         }
         saveBtn.setAlpha(locked ? 0.4f : 1f);
         tempBar.setProgress((Prefs.TEMP_MAX - temp) / 100);
@@ -1610,6 +1624,9 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         tempValue.setText(ColorUtil.tempLabel(temp));
         intensityValue.setText(intensity + "%");
         dimValue.setText(dim + "%");
+        tempValue.setContentDescription("Colour temperature, " + tempValue.getText() + (locked ? "" : ". Double-tap to type an exact value."));
+        intensityValue.setContentDescription("Colour intensity, " + intensityValue.getText() + (locked ? "" : ". Double-tap to type an exact value."));
+        dimValue.setContentDescription("Screen dim, " + dimValue.getText() + (locked ? "" : ". Double-tap to type an exact value."));
         blueLabel.setText("Blue light blocked: ~" + ColorUtil.blueBlockedPercent(temp, intensity, dim) + "%");
 
         String sig = presetSignature();
@@ -1699,7 +1716,10 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
             status = on ? "Filter on" : "Filter off";
             hint = on ? "Tap to turn off" : "Tap to turn on";
         }
-        stylePill(powerCard, on ? ACCENT : SURFACE_2);
+        fadePowerCard(on ? ACCENT : SURFACE_2);
+        // Screen readers: say the state and what a double-tap does.
+        powerCard.setContentDescription(status + ". " + (snoozed ? "Double-tap to resume."
+                : on ? "Double-tap to turn off." : "Double-tap to turn on."));
         // Bold status on top, smaller and lighter instruction underneath.
         SpannableStringBuilder sb = new SpannableStringBuilder(status + "\n" + hint);
         sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, status.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -2070,7 +2090,11 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
     private void showTab(int index, boolean animate) {
         hideKeyboard();
         currentTab = Math.max(0, Math.min(PAGES - 1, index));
-        for (int i = 0; i < tabs.length; i++) styleTab(tabs[i], i == currentTab);
+        for (int i = 0; i < tabs.length; i++) {
+            styleTab(tabs[i], i == currentTab);
+            tabs[i].setSelected(i == currentTab);
+            tabs[i].setContentDescription(tabs[i].getText() + " tab");
+        }
         if (pageWidth == 0) return; // positioned once the pages have been measured
         float target = -currentTab * pageWidth;
         strip.animate().cancel();
@@ -2325,6 +2349,34 @@ public class MainActivity extends Activity implements SharedPreferences.OnShared
         b.setFocusable(true);
         stylePill(b, colour, false);
         return b;
+    }
+
+    private GradientDrawable powerShape;
+    private int powerColour;
+    private android.animation.ValueAnimator powerAnim;
+
+    /** Fades the on/off card smoothly from its current colour to the new one. */
+    private void fadePowerCard(int target) {
+        if (powerShape == null) {
+            powerShape = new GradientDrawable();
+            powerShape.setCornerRadius(dp(22));
+            powerShape.setColor(target);
+            powerColour = target;
+            GradientDrawable mask = new GradientDrawable();
+            mask.setColor(0xFFFFFFFF);
+            mask.setCornerRadius(dp(22));
+            powerCard.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), powerShape, mask));
+            return;
+        }
+        if (target == powerColour) return;
+        if (powerAnim != null) powerAnim.cancel();
+        powerAnim = android.animation.ValueAnimator.ofArgb(powerColour, target);
+        powerAnim.setDuration(250);
+        powerAnim.addUpdateListener(a -> {
+            powerColour = (int) a.getAnimatedValue();
+            powerShape.setColor(powerColour);
+        });
+        powerAnim.start();
     }
 
     private void stylePill(View b, int colour) {
